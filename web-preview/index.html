@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CERCA RD — Todo lo que necesitas, más cerca</title>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+:root{--bg:#080D19;--surface:#101A2C;--blue:#35B9FF;--green:#20C997;--muted:#8294B0;--border:#1E2E4A}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font-family:system-ui,Arial,sans-serif}
+header{padding:16px}h1{margin:0;font-size:30px;letter-spacing:1px}h1 span{color:var(--blue)}
+.slogan{color:var(--muted);margin:4px 0 12px}
+input{width:100%;background:var(--surface);border:1px solid var(--border);color:#fff;border-radius:12px;padding:13px 14px;font-size:15px}
+#map{height:300px;border-radius:16px;margin:14px 16px 0;border:1px solid var(--border)}
+.cats{display:flex;gap:8px;overflow-x:auto;padding:14px 16px}
+.cat{flex:0 0 auto;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px;min-width:96px;text-align:center;cursor:pointer}
+.cat b{display:block;font-size:12px;margin-top:6px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px}
+.filters button{background:var(--surface);color:#fff;border:1px solid var(--border);border-radius:20px;padding:8px 12px;cursor:pointer}
+.filters button.on{border-color:var(--blue)}
+.empty{margin:16px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;text-align:center}
+.empty p{color:var(--muted);line-height:1.5}
+.notice{background:#16233A;border:1px solid var(--border);border-radius:12px;padding:12px 16px;margin:0 16px;color:var(--muted);font-size:13px;line-height:1.5}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:10px 0 14px}
+nav a{color:var(--muted);text-decoration:none;font-size:12px;text-align:center}nav a.on{color:var(--blue)}
+main{padding-bottom:70px}
+</style></head><body>
+<header><h1>CERCA <span>RD</span></h1><div class="slogan">Todo lo que necesitas, más cerca</div>
+<input id="q" placeholder="Buscar negocio, servicio, ciudad o sector…" oninput="buscar()"></header>
+<div class="notice" id="db">⚠️ Base de datos no configurada todavía. Esta preview muestra el diseño, las 18 categorías y el mapa real. No hay negocios inventados: la lista está vacía hasta que se configure Supabase.</div>
+<div id="map"></div>
+<div class="cats" id="cats"></div>
+<div class="filters">
+<button class="on" onclick="filtro(this,'cercanos')">Más cercanos</button>
+<button onclick="filtro(this,'valorados')">Mejor valorados</button>
+<button onclick="filtro(this,'abiertos')">Abiertos ahora</button>
+<button onclick="filtro(this,'populares')">Más populares</button>
+<button onclick="filtro(this,'ofertas')">Con ofertas</button></div>
+<main><div class="empty" id="result"><b>Aún no hay negocios registrados</b><p>Sé el primero: registra tu negocio y aparecerá aquí tras la revisión. No hay negocios inventados ni reseñas falsas.</p></div></main>
+<nav><a class="on" href="#">🏠<br>Inicio</a><a href="#map">🗺️<br>Mapa</a><a href="#">❤️<br>Favoritos</a><a href="#">👤<br>Perfil</a></nav>
+<script>
+const CATS=[["Restaurantes","🍽️"],["Colmados","🏪"],["Supermercados","🛒"],["Farmacias","💊"],["Hospitales y clínicas","🏥"],["Talleres mecánicos","🔧"],["Repuestos","⚙️"],["Salones de belleza","💇"],["Barberías","💈"],["Tiendas","🛍️"],["Ferreterías","🔨"],["Transporte","🚌"],["Hoteles","🏨"],["Servicios técnicos","🛠️"],["Plomeros","🚰"],["Electricistas","⚡"],["Servicios profesionales","💼"],["Educación","🎓"]];
+document.getElementById('cats').innerHTML=CATS.map(c=>`<div class="cat" onclick="buscar('${c[0]}')"><div style="font-size:22px">${c[1]}</div><b>${c[0]}</b></div>`).join('');
+function buscar(cat){
+  const q=(cat||document.getElementById('q').value||'').trim();
+  document.getElementById('result').innerHTML = q
+    ? `<b>Sin resultados para “${q}”</b><p>No hay negocios registrados con ese nombre, categoría, ciudad o sector. La base de datos está vacía: no inventamos establecimientos.</p>`
+    : `<b>Aún no hay negocios registrados</b><p>Sé el primero: registra tu negocio y aparecerá aquí tras la revisión. No hay negocios inventados ni reseñas falsas.</p>`;
+}
+function filtro(el){document.querySelectorAll('.filters button').forEach(b=>b.classList.remove('on'));el.classList.add('on');buscar();}
+// Mapa real MapLibre, tiles OSM, centrado en Santiago, RD
+const map=new maplibregl.Map({container:'map',style:'https://demotiles.maplibre.org/style.json',center:[-70.70,19.45],zoom:12});
+map.addControl(new maplibregl.NavigationControl());
+if(navigator.geolocation){navigator.geolocation.getCurrentPosition(p=>{
+  document.getElementById('db').textContent='📍 Tu ubicación: '+p.coords.latitude.toFixed(4)+', '+p.coords.longitude.toFixed(4)+' — Base de datos no configurada todavía: no hay negocios para mostrar cerca de ti.';
+  new maplibregl.Marker({color:'#35B9FF'}).setLngLat([p.coords.longitude,p.coords.latitude]).setPopup(new maplibregl.Popup().setText('Tu ubicación')).addTo(map);
+  map.flyTo({center:[p.coords.longitude,p.coords.latitude],zoom:13});
+},()=>{},{timeout:8000});}
+</script></body></html>

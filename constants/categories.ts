@@ -1,0 +1,21 @@
+export interface Category { id: string; name: string; slug: string; icon: string; }
+export const CATEGORIES: Category[] = [
+  { id: '1', name: 'Restaurantes', slug: 'restaurantes', icon: '🍽️' },
+  { id: '2', name: 'Colmados', slug: 'colmados', icon: '🏪' },
+  { id: '3', name: 'Supermercados', slug: 'supermercados', icon: '🛒' },
+  { id: '4', name: 'Farmacias', slug: 'farmacias', icon: '💊' },
+  { id: '5', name: 'Hospitales y clínicas', slug: 'hospitales-clinicas', icon: '🏥' },
+  { id: '6', name: 'Talleres mecánicos', slug: 'talleres-mecanicos', icon: '🔧' },
+  { id: '7', name: 'Repuestos', slug: 'repuestos', icon: '⚙️' },
+  { id: '8', name: 'Salones de belleza', slug: 'salones-belleza', icon: '💇' },
+  { id: '9', name: 'Barberías', slug: 'barberias', icon: '💈' },
+  { id: '10', name: 'Tiendas', slug: 'tiendas', icon: '🛍️' },
+  { id: '11', name: 'Ferreterías', slug: 'ferreterias', icon: '🔨' },
+  { id: '12', name: 'Transporte', slug: 'transporte', icon: '🚌' },
+  { id: '13', name: 'Hoteles', slug: 'hoteles', icon: '🏨' },
+  { id: '14', name: 'Servicios técnicos', slug: 'servicios-tecnicos', icon: '🛠️' },
+  { id: '15', name: 'Plomeros', slug: 'plomeros', icon: '🚰' },
+  { id: '16', name: 'Electricistas', slug: 'electricistas', icon: '⚡' },
+  { id: '17', name: 'Servicios profesionales', slug: 'servicios-profesionales', icon: '💼' },
+  { id: '18', name: 'Educación', slug: 'educacion', icon: '🎓' },
+];

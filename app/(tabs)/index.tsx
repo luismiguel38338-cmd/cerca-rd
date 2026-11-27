@@ -1,13 +1,16 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
-import { Link } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { COLORS, SLOGAN } from '../../constants/theme';
 import { SearchBar } from '../../components/SearchBar';
 import { CategoryGrid } from '../../components/CategoryGrid';
 import { EmptyState } from '../../components/EmptyState';
 import { useBusinesses } from '../../hooks/useBusinesses';
 import { useLocation } from '../../hooks/useLocation';
-import { searchBusinesses } from '../../services/search';
+import { searchBusinesses, filterOpenNow, filterWithOffers } from '../../services/search';
+import { fetchBusinessHours, fetchActiveOfferBusinessIds } from '../../services/businesses';
+import { BusinessCard } from '../../components/BusinessCard';
+import type { BusinessHour } from '../../types';
 import { CATEGORIES } from '../../constants/categories';
 import type { SearchFilter } from '../../types';
 const FILTERS: { key: SearchFilter; label: string }[] = [
@@ -18,12 +21,22 @@ export default function HomeScreen() {
   const [query, setQuery] = useState('');
   const [categorySlug, setCategorySlug] = useState<string | undefined>();
   const [filter, setFilter] = useState<SearchFilter>('closest');
-  const { businesses, configured, loading } = useBusinesses();
+  const { businesses, configured, loading, loadingMore, hasMore, loadMore } = useBusinesses();
   const { location, permission } = useLocation();
+  const [hoursByBusiness, setHoursByBusiness] = useState<Record<string, BusinessHour[]>>({});
+  const [offerBusinessIds, setOfferBusinessIds] = useState<string[]>([]);
+  useEffect(() => {
+    if (!configured || businesses.length === 0) return;
+    fetchBusinessHours(businesses.map((b) => b.id)).then(setHoursByBusiness);
+    fetchActiveOfferBusinessIds().then(setOfferBusinessIds);
+  }, [configured, businesses.length]);
   const results = useMemo(() => {
     const cat = CATEGORIES.find((c) => c.slug === categorySlug);
-    return searchBusinesses(businesses, { query, categorySlug: cat?.id, filter, lat: location?.lat, lng: location?.lng });
-  }, [businesses, query, categorySlug, filter, location]);
+    let list = searchBusinesses(businesses, { query, categorySlug: cat?.id, filter, lat: location?.lat, lng: location?.lng });
+    if (filter === 'open_now') list = filterOpenNow(list, hoursByBusiness);
+    if (filter === 'offers') list = filterWithOffers(list, offerBusinessIds);
+    return list;
+  }, [businesses, query, categorySlug, filter, location, hoursByBusiness, offerBusinessIds]);
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <Text style={styles.logo}>CERCA <Text style={styles.logoBlue}>RD</Text></Text>
@@ -40,8 +53,13 @@ export default function HomeScreen() {
         <EmptyState title="Base de datos no configurada todavía" message="Crea tu proyecto Supabase, aplica la migración supabase/migrations/001_cerca_rd_schema.sql y pon EXPO_PUBLIC_SUPABASE_URL y EXPO_PUBLIC_SUPABASE_ANON_KEY en .env. Hasta entonces no se muestran negocios: no inventamos establecimientos." />
       ) : results.length === 0 ? (
         <EmptyState title="Aún no hay negocios registrados" message="Sé el primero: registra tu negocio y aparecerá aquí tras la revisión. No hay negocios inventados ni reseñas falsas." />
-      ) : (<Text style={styles.loading}>{results.length} negocios encontrados.</Text>)}
-      <Link href="/auth" asChild><TouchableOpacity style={styles.mapBtn}><Text style={styles.mapBtnText}>👤 Mi cuenta / Registrar negocio</Text></TouchableOpacity></Link>
+      ) : (<>
+        <Text style={styles.loading}>{results.length} negocios encontrados.</Text>
+        {results.map((b) => <BusinessCard key={b.id} business={b} onPress={() => router.push(`/business/${b.id}`)} />)}
+        {hasMore ? <TouchableOpacity style={styles.mapBtn} onPress={loadMore} disabled={loadingMore}><Text style={styles.mapBtnText}>{loadingMore ? 'Cargando…' : 'Cargar más negocios'}</Text></TouchableOpacity> : null}
+      </>)}
+      <Link href="/owner" asChild><TouchableOpacity style={styles.mapBtn}><Text style={styles.mapBtnText}>🏪 Panel de propietario</Text></TouchableOpacity></Link>
+      <Link href="/auth" asChild><TouchableOpacity style={styles.mapBtn}><Text style={styles.mapBtnText}>👤 Mi cuenta</Text></TouchableOpacity></Link>
     </ScrollView>
   );
 }

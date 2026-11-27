@@ -8,11 +8,10 @@ Android · iPhone · Web. React Native + Expo + TypeScript + Supabase/PostGIS + 
 ## Diseño
 Fondo #080D19 · Superficies #101A2C · Azul #35B9FF · Verde #20C997 · Texto secundario #8294B0
 
-## Estado — Etapa 1 (2026-11-27)
-- Estructura profesional completa: app/ components/ features/ services/ hooks/ types/ constants/ assets/ lib/ supabase/ tests/ docs/
-- Migración SQL 001: 13 tablas, PostGIS (geography Point + ST_DWithin), RLS en todas, seed de 18 categorías reales. **businesses empieza VACÍA: no hay negocios inventados.**
-- Pantalla principal real, buscador, filtros, mapa, auth Supabase (código listo, sin DB no simula sesión).
-- Preview web en `web-preview/index.html` (MapLibre real, tiles OSM, estado vacío honesto).
+## Estado — Etapa 2 (2026-11-27)
+- Etapa 1: estructura, migración SQL 001 (13 tablas, PostGIS, RLS, 18 categorías reales, **businesses VACÍA: sin negocios inventados**), pantalla principal, buscador, mapa, preview web.
+- Etapa 2: auth real con Supabase (registro/login/recuperación/cierre, perfil, errores en español), panel de propietario completo (registrar/editar negocio, horarios, productos, ofertas con vencimiento automático, estadísticas reales desde la DB, solicitar verificación, responder reseñas), perfil de negocio completo (fotos, horarios, productos, ofertas vigentes, reseñas, llamar/WhatsApp/indicaciones/compartir), reseñas 1-5 estrellas + denuncias, favoritos sincronizados por cuenta, filtros reales (abiertos ahora, con ofertas), paginación. Migración 002 (review_replies + trigger de average_rating/review_count).
+- Tests: 10 (Etapa 1) + 16 (Etapa 2) = 26, todos pasan. `tsc --noEmit` sin errores.
 
 ## Para empezar
 Ver `docs/INSTALACION.md` y `docs/VARIABLES-ENTORNO.md`. Sin proyecto Supabase configurado, la app lo dice claro y no inventa datos.

@@ -1,5 +1,5 @@
-import type { Business, SearchParams } from '../types';
-import { haversineKm } from '../lib/geo';
+import type { Business, BusinessHour, SearchParams } from '../types';
+import { haversineKm, isOpenNow } from '../lib/geo';
 // Filtra negocios REALES que vengan de la base de datos. No inventa negocios.
 export function searchBusinesses(all: Business[], params: SearchParams): Business[] {
   const q = (params.query ?? '').trim().toLowerCase();
@@ -23,10 +23,23 @@ export function searchBusinesses(all: Business[], params: SearchParams): Busines
     case 'closest': list.sort((a, b) => (a.distance_km ?? 9999) - (b.distance_km ?? 9999)); break;
     case 'top_rated': list.sort((a, b) => b.average_rating - a.average_rating || b.review_count - a.review_count); break;
     case 'popular': list.sort((a, b) => b.review_count - a.review_count); break;
-    case 'offers': list = list.filter((b) => b.is_featured); break;
+    case 'offers': break; // el llamador filtra por business_ids con ofertas activas (fetchActiveOfferBusinessIds)
     default: list.sort((a, b) => (a.distance_km ?? 9999) - (b.distance_km ?? 9999));
   }
   return list;
+}
+/** Filtra por "Abiertos ahora" usando los horarios reales de la DB. */
+export function filterOpenNow(businesses: Business[], hoursByBusiness: Record<string, BusinessHour[]>, now = new Date()): Business[] {
+  return businesses.filter((b) => {
+    const hours = hoursByBusiness[b.id];
+    if (!hours || hours.length === 0) return false; // sin horarios, no se afirma que está abierto
+    return isOpenNow(hours, now);
+  });
+}
+/** Filtra por negocios con ofertas activas (ids reales de la DB). */
+export function filterWithOffers(businesses: Business[], offerBusinessIds: string[]): Business[] {
+  const set = new Set(offerBusinessIds);
+  return businesses.filter((b) => set.has(b.id));
 }
 export function activeOffers<T extends { ends_at: string; is_active: boolean }>(offers: T[], now = new Date()): T[] {
   return offers.filter((o) => o.is_active && new Date(o.ends_at).getTime() > now.getTime());

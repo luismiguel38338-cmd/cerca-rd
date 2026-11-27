@@ -11,12 +11,31 @@ export function formatDistance(km: number | null | undefined): string {
   if (km < 1) return `${Math.round(km * 1000)} m`;
   return `${km.toFixed(1)} km`;
 }
-export function isOpenNow(hours: { day_of_week: number; open_time: string; close_time: string; is_closed: boolean }[], now = new Date()): boolean {
+export function isOpenNow(hours: { day_of_week: number; open_time: string | null; close_time: string | null; is_closed: boolean }[], now = new Date()): boolean {
   const day = now.getDay();
-  const today = hours.find((h) => h.day_of_week === day && !h.is_closed);
-  if (!today) return false;
-  const [oh, om] = today.open_time.split(':').map(Number);
-  const [ch, cm] = today.close_time.split(':').map(Number);
   const mins = now.getHours() * 60 + now.getMinutes();
-  return mins >= oh * 60 + om && mins <= ch * 60 + cm;
+  const toMins = (t: string | null): number | null => {
+    if (!t) return null;
+    const [h, m] = t.split(':').map(Number);
+    if (!Number.isFinite(h) || !Number.isFinite(m)) return null;
+    return h * 60 + m;
+  };
+  // Horario de hoy
+  const today = hours.find((h) => h.day_of_week === day && !h.is_closed);
+  if (today) {
+    const o = toMins(today.open_time);
+    const c = toMins(today.close_time);
+    if (o != null && c != null) {
+      if (c > o) return mins >= o && mins <= c; // horario normal
+      return mins >= o || mins <= c; // cierra pasada la medianoche
+    }
+  }
+  // Si es de madrugada, puede seguir abierto el horario de ayer (cierre tras medianoche)
+  const prev = hours.find((h) => h.day_of_week === (day + 6) % 7 && !h.is_closed);
+  if (prev) {
+    const o = toMins(prev.open_time);
+    const c = toMins(prev.close_time);
+    if (o != null && c != null && c <= o) return mins <= c;
+  }
+  return false;
 }

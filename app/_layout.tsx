@@ -10,6 +10,7 @@ export default function Layout() {
       <Stack.Screen name="business/[id]" options={{ title: 'Negocio' }} />
       <Stack.Screen name="map" options={{ title: 'Mapa' }} />
       <Stack.Screen name="auth" options={{ title: 'Mi cuenta' }} />
+      <Stack.Screen name="owner" options={{ title: 'Panel de propietario' }} />
     </Stack>
   </>);
 }
